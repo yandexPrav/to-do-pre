@@ -1,4 +1,4 @@
-let items = [
+const defaultTasks = [
 	"Сделать проектную работу",
 	"Полить цветы",
 	"Пройти туториал по Реакту",
@@ -12,13 +12,19 @@ const formElement = document.querySelector(".to-do__form");
 const inputElement = document.querySelector(".to-do__input");
 
 const loadTasks = () => {
-	const tasks = localStorage.getItem('tasks');
+	try {
+		const savedTasks = localStorage.getItem("tasks");
+		if (savedTasks === null) {
+			return defaultTasks;
+		}
 
-	if (tasks) {
-		return JSON.parse(tasks);
+		const tasks = JSON.parse(savedTasks);
+		return Array.isArray(tasks) && tasks.every((task) => typeof task === "string")
+			? tasks
+			: defaultTasks;
+	} catch {
+		return defaultTasks;
 	}
-
-	return items;
 };
 
 const createItem = (item) => {
@@ -29,7 +35,8 @@ const createItem = (item) => {
 	const duplicateButton = clone.querySelector(".to-do__item-button_type_duplicate");
 	const editButton = clone.querySelector(".to-do__item-button_type_edit");
 
-	textElement.textContent = item;
+	let savedText = item;
+	textElement.textContent = savedText;
 
 	deleteButton.addEventListener("click", () => {
 		clone.remove();
@@ -52,6 +59,8 @@ const createItem = (item) => {
 	});
 
 	textElement.addEventListener("blur", () => {
+		savedText = textElement.textContent.trim() || savedText;
+		textElement.textContent = savedText;
 		textElement.setAttribute("contenteditable", false);
 		items = getTasksFromDOM();
 		saveTasks(items);
@@ -75,7 +84,7 @@ const saveTasks = (tasks) => {
 	localStorage.setItem('tasks', JSON.stringify(tasks));
 };
 
-items = loadTasks();
+let items = loadTasks();
 
 items.forEach((item) => {
 	const listItem = createItem(item);
